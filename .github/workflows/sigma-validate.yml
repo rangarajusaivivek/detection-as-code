@@ -1,0 +1,18 @@
+name: sigma-validate
+on:
+  push:
+  pull_request:
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install sigma-cli
+        run: pip install sigma-cli==4.0.1 pysigma-backend-splunk
+      - name: Validate rules
+        run: sigma check --fail-on-issues rules/
+      - name: Convert to SPL
+        run: sigma convert -t splunk --without-pipeline rules/

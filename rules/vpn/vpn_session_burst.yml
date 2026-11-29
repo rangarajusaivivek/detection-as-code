@@ -1,0 +1,44 @@
+title: VPN Session Start
+id: 5575f3d0-142c-4c4e-a8a6-20387eafc28f
+name: vpn_session_start
+status: experimental
+description: Base rule for the session burst correlation. Matches every VPN session record.
+author: Sai Vivek Rangaraju
+date: 2026-11-29
+logsource:
+  product: vpn
+  category: session
+detection:
+  selection:
+    user|exists: true
+  condition: selection
+level: informational
+---
+title: VPN Session Burst - More Than 10 Sessions Per User Per Day
+id: 49573c5b-4bb1-4b47-ba21-cc8acec88183
+status: experimental
+description: |
+  Detects a single user opening more than 10 VPN sessions within 24 hours, consistent
+  with scripted access or credential stuffing against the VPN gateway.
+  Ported from the FUVCT rule engine (VPN-Anomaly-Detector, detector/anomaly_detector.py),
+  where sessions_per_day > 10 adds a +0.10 risk boost. Both FUVCT and the Splunk
+  conversion count per fixed 24h bucket, not a rolling window.
+references:
+  - https://github.com/rangarajusaivivek/VPN-Anomaly-Detector
+author: Sai Vivek Rangaraju
+date: 2026-11-29
+tags:
+  - attack.credential-access
+  - attack.t1110
+correlation:
+  type: event_count
+  rules:
+    - vpn_session_start
+  group-by:
+    - user
+  timespan: 24h
+  condition:
+    gt: 10
+falsepositives:
+  - Unstable home connections causing repeated reconnects
+level: medium
