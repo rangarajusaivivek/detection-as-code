@@ -7,8 +7,9 @@ the rules it is expected to trigger, including the boundary cases either side
 of each threshold.
 
 Supports the Sigma subset these rules use: field equality, value lists, the
-|lt and |gte modifiers, and event_count correlations with group-by and
-timespan. Anything outside that subset raises rather than silently passing.
+|lt, |lte, |gt and |gte modifiers, and event_count correlations with
+group-by, a 1d timespan and a single gt/gte/lt/lte/eq/neq count condition. Anything
+outside that subset raises rather than silently passing.
 """
 import json, pathlib, sys
 from collections import defaultdict
@@ -59,6 +60,30 @@ def evaluate(event, detection):
     return eval(expr, {"__builtins__": {}}, {"True": True, "False": False})
 
 
+COUNT_OPS = {
+    "gt": lambda n, t: n > t,
+    "gte": lambda n, t: n >= t,
+    "lt": lambda n, t: n < t,
+    "lte": lambda n, t: n <= t,
+    "eq": lambda n, t: n == t,
+    "neq": lambda n, t: n != t,
+}
+
+
+def count_condition(condition):
+    """Return a predicate for a correlation condition such as {gt: 10}.
+
+    Exactly one operator, matching what the pySigma Splunk backend converts.
+    Anything else raises rather than silently evaluating to false.
+    """
+    if not isinstance(condition, dict) or len(condition) != 1:
+        raise ValueError(f"unsupported correlation condition (need exactly one operator): {condition!r}")
+    (op, threshold), = condition.items()
+    if op not in COUNT_OPS:
+        raise ValueError(f"unsupported correlation condition operator: {op}")
+    return lambda n: COUNT_OPS[op](n, threshold)
+
+
 def load_rules():
     plain, correlations, by_name = {}, [], {}
     for path in sorted(RULES.rglob("*.yml")):
@@ -104,7 +129,7 @@ def run():
         if c.get("timespan") != "1d":
             raise ValueError(f"this harness only implements a 1d timespan, got {c.get('timespan')}")
         base = [by_name[n] for n in c["rules"]]
-        threshold = c["condition"]["gt"]
+        fires = count_condition(c["condition"])
         buckets = defaultdict(int)
         for event in events:
             if not any(evaluate(event, b["detection"]) for b in base):
@@ -112,7 +137,7 @@ def run():
             day = datetime.fromisoformat(event["timestamp"]).date()
             key = tuple([event[g] for g in c["group-by"]] + [day])
             buckets[key] += 1
-        triggered = {k[0] for k, n in buckets.items() if n > threshold}
+        triggered = {k[0] for k, n in buckets.items() if fires(n)}
         checked += 1
         expect_users = {"mallory@corp.com", "trent@corp.com"}
         if triggered != expect_users:

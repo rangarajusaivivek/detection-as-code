@@ -105,17 +105,13 @@ python tools/test_rules.py
 ## Scope and limits
 
 `tools/test_rules.py` implements the Sigma subset these rules use: field
-equality, value lists, the `|lt` and `|gte` modifiers, and `event_count`
-correlations with `group-by` over a one-day timespan. It raises on anything
+equality, value lists, the `|lt`, `|lte`, `|gt` and `|gte` modifiers, and
+`event_count` correlations with `group-by` over a one-day timespan and a single
+`gt`, `gte`, `lt`, `lte`, `eq` or `neq` count condition. It raises on anything
 outside that subset rather than passing it quietly, so the harness cannot give a
 rule a free pass it has not actually checked. It is not a general Sigma engine
 and is not meant to replace one; it exists so that these rules are tested rather
 than assumed.
-
-Known gaps:
-
-- A correlation condition other than `gt` (for example `gte`) fails the build
-  with a `KeyError` rather than the harness's clean "unsupported" error.
 
 ## Planned
 
