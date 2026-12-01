@@ -23,6 +23,8 @@ synthetic data that almost never got there.
 Writing a rule is easy. Knowing it still fires is the work. That is what this
 repository automates.
 
+Write-up: [A rule that converts is not a rule that works](https://rangarajusaivivek.github.io/writing/detection-as-code.html).
+
 ## Rules
 
 | Rule | Fires on | Level |
