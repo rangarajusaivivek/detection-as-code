@@ -1,0 +1,27 @@
+title: VPN session over eight hours with high outbound volume
+id: 4a7d9f23-1c85-4b60-97e2-8d3b6c1a5e70
+status: experimental
+description: >
+  A VPN session running beyond eight hours while sending more than 500 MB
+  outbound. The pairing of duration and outbound volume is what distinguishes
+  this from a long idle session.
+author: Sai Vivek Rangaraju
+date: 2026/11/21
+logsource:
+  product: vpn
+  service: session
+detection:
+  selection:
+    event_type: session_end
+  longrunning:
+    duration_sec|gte: 28800
+  bulkoutbound:
+    bytes_sent|gte: 500000000
+  condition: selection and longrunning and bulkoutbound
+falsepositives:
+  - Scheduled backup or replication jobs tunnelled over the VPN
+  - Large legitimate dataset transfers
+level: high
+tags:
+  - attack.exfiltration
+  - attack.t1048

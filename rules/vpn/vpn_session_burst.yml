@@ -1,44 +1,44 @@
-title: VPN Session Start
-id: 5575f3d0-142c-4c4e-a8a6-20387eafc28f
+title: VPN session start
 name: vpn_session_start
+id: 9e4c2a18-7f6b-4d93-b250-1c8e5a7f3b64
 status: experimental
-description: Base rule for the session burst correlation. Matches every VPN session record.
+description: Base rule matching any VPN session establishment. Referenced by the burst correlation below.
 author: Sai Vivek Rangaraju
-date: 2026-11-29
+date: 2026/11/21
 logsource:
   product: vpn
-  category: session
+  service: session
 detection:
   selection:
-    user|exists: true
+    event_type: session_start
   condition: selection
+falsepositives:
+  - Matches all normal activity on its own; only meaningful inside the correlation
 level: informational
 ---
-title: VPN Session Burst - More Than 10 Sessions Per User Per Day
-id: 49573c5b-4bb1-4b47-ba21-cc8acec88183
+title: VPN session burst from one account
+id: c3f8b5d2-6e19-4a7c-8b04-5d2f9a1e6c73
 status: experimental
-description: |
-  Detects a single user opening more than 10 VPN sessions within 24 hours, consistent
-  with scripted access or credential stuffing against the VPN gateway.
-  Ported from the FUVCT rule engine (VPN-Anomaly-Detector, detector/anomaly_detector.py),
-  where sessions_per_day > 10 adds a +0.10 risk boost. Both FUVCT and the Splunk
-  conversion count per fixed 24h bucket, not a rolling window.
-references:
-  - https://github.com/rangarajusaivivek/VPN-Anomaly-Detector
+description: >
+  More than ten VPN session establishments for one account within a day.
+  Consistent with a scripted client or automated reconnect loop rather than
+  human use. The threshold is set above the observed normal ceiling in the
+  reference estate, which was nine sessions per user per day.
 author: Sai Vivek Rangaraju
-date: 2026-11-29
-tags:
-  - attack.credential-access
-  - attack.t1110
+date: 2026/11/21
 correlation:
   type: event_count
   rules:
     - vpn_session_start
   group-by:
     - user
-  timespan: 24h
+  timespan: 1d
   condition:
     gt: 10
 falsepositives:
-  - Unstable home connections causing repeated reconnects
-level: medium
+  - Shared service accounts
+  - Flapping links that reconnect automatically
+level: high
+tags:
+  - attack.credential_access
+  - attack.t1110.001
