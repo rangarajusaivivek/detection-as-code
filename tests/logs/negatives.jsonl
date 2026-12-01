@@ -1,0 +1,6 @@
+{"_case":"normal_business_session","event_type":"session_start","user":"alice@corp.com","hour":13,"timestamp":"2026-01-14T13:00:00","duration_sec":0,"bytes_sent":0,"expect":[]}
+{"_case":"normal_session_end","event_type":"session_end","user":"alice@corp.com","hour":16,"timestamp":"2026-01-14T16:30:00","duration_sec":3600,"bytes_sent":4000000,"expect":[]}
+{"_case":"offhours_boundary_hour4_is_normal","event_type":"session_start","user":"bob@corp.com","hour":4,"timestamp":"2026-01-15T04:01:00","duration_sec":0,"bytes_sent":0,"expect":[]}
+{"_case":"rapid_boundary_30s_not_short_enough","event_type":"session_end","user":"bob@corp.com","hour":10,"timestamp":"2026-01-16T10:00:00","duration_sec":30,"bytes_sent":500,"expect":[]}
+{"_case":"long_session_but_low_outbound","event_type":"session_end","user":"diana@corp.com","hour":8,"timestamp":"2026-01-17T08:00:00","duration_sec":40000,"bytes_sent":1000000,"expect":[]}
+{"_case":"high_outbound_but_short_session","event_type":"session_end","user":"eve@corp.com","hour":14,"timestamp":"2026-01-17T14:00:00","duration_sec":1200,"bytes_sent":800000000,"expect":[]}

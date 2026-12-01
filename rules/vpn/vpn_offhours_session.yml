@@ -1,0 +1,29 @@
+title: VPN session outside business hours
+id: 7c1f4a2e-0b3d-4e58-9a71-2f5c8d6b10a1
+status: experimental
+description: >
+  A VPN session established between midnight and 04:00 local time. Normal
+  sessions in the reference estate cluster in business hours, so an overnight
+  establishment is worth review as possible credential compromise.
+author: Sai Vivek Rangaraju
+date: 2026/11/21
+logsource:
+  product: vpn
+  service: session
+detection:
+  selection:
+    event_type: session_start
+  offhours:
+    hour:
+      - 0
+      - 1
+      - 2
+      - 3
+  condition: selection and offhours
+falsepositives:
+  - On-call engineers and scheduled maintenance windows
+  - Users travelling across time zones
+level: medium
+tags:
+  - attack.initial_access
+  - attack.t1078

@@ -1,32 +1,24 @@
-title: VPN Session Disconnected Within 30 Seconds
-id: f3038cf2-e619-49f1-ad21-d15387b10713
+title: VPN connect and immediate disconnect
+id: 2d9b7e61-5a44-4c0f-8e13-6b7a9c4d2f30
 status: experimental
-description: |
-  Detects a VPN session that ends in under 30 seconds, consistent with credential
-  probing or automated login checks rather than real use.
-  Ported from the FUVCT rule engine (VPN-Anomaly-Detector, detector/anomaly_detector.py),
-  where duration_sec < 30 adds a +0.15 risk boost.
-references:
-  - https://github.com/rangarajusaivivek/VPN-Anomaly-Detector
+description: >
+  A VPN session lasting under 30 seconds. A session too short to carry useful
+  work is consistent with credential probing against the concentrator.
 author: Sai Vivek Rangaraju
-date: 2026-11-29
-tags:
-  - attack.discovery
-  - attack.credential-access
-  - attack.t1110
+date: 2026/11/21
 logsource:
   product: vpn
-  category: session
+  service: session
 detection:
   selection:
+    event_type: session_end
+  tooshort:
     duration_sec|lt: 30
-  condition: selection
-fields:
-  - timestamp
-  - user
-  - src_ip
-  - duration_sec
+  condition: selection and tooshort
 falsepositives:
-  - Flaky client connections and network drops
-  - Users reconnecting after a wrong network selection
-level: low
+  - Client-side network drops on unstable links
+  - Deliberate reconnects after a configuration change
+level: medium
+tags:
+  - attack.credential_access
+  - attack.t1110
