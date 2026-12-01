@@ -70,8 +70,8 @@ something it should not is caught as well as one that stops matching what it
 should.
 
 ```
-[ok]   correlation 'VPN session burst from one account' fired for ['mallory@corp.com']
-       counts seen -> alice@corp.com on 2026-02-02: 9, mallory@corp.com on 2026-02-01: 12
+[ok]   correlation 'VPN session burst from one account' fired for ['mallory@corp.com', 'trent@corp.com']
+       counts seen -> alice@corp.com on 2026-02-02: 9, mallory@corp.com on 2026-02-01: 12, peggy@corp.com on 2026-02-04: 10, trent@corp.com on 2026-02-03: 11
 
 13 check(s) run, 0 failed
 ```
@@ -90,6 +90,8 @@ Every threshold is tested on both sides, because that is where the bugs were:
 | Long session, low outbound | does **not** fire |
 | High outbound, short session | does **not** fire |
 | 12 sessions in a day | correlation fires |
+| 11 sessions in a day | correlation fires |
+| 10 sessions in a day | correlation does **not** fire |
 | 9 sessions in a day | correlation does **not** fire |
 
 ## Run it locally
@@ -112,9 +114,6 @@ than assumed.
 
 Known gaps:
 
-- The burst threshold is tested at 9 and 12 sessions, not at 10 and 11, so
-  moving it to `gt: 9` or `gt: 11` would still pass. Fixtures for those two
-  counts are the next addition.
 - A correlation condition other than `gt` (for example `gte`) fails the build
   with a `KeyError` rather than the harness's clean "unsupported" error.
 

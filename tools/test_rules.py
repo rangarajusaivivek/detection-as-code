@@ -114,7 +114,7 @@ def run():
             buckets[key] += 1
         triggered = {k[0] for k, n in buckets.items() if n > threshold}
         checked += 1
-        expect_users = {"mallory@corp.com"}
+        expect_users = {"mallory@corp.com", "trent@corp.com"}
         if triggered != expect_users:
             failures.append(
                 f"burst.jsonl:{corr['title']}  expected {sorted(expect_users)}, got {sorted(triggered)}"
