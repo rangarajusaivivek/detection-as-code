@@ -1,0 +1,26 @@
+title: PowerShell web client User-Agent on outbound HTTP
+id: 8c2d6e1a-4b0f-4d7e-b2a1-5e9f0c3d1111
+status: experimental
+description: >
+  An outbound HTTP request whose User-Agent identifies Windows PowerShell
+  (Invoke-WebRequest / Invoke-RestMethod). Browsers never send it. In the
+  NetSupport case it was the first malicious request, 18 seconds before C2.
+references:
+  - https://malware-traffic-analysis.net/2026/11/10/index.html
+author: Sai Vivek Rangaraju
+date: 2026/12/03
+logsource:
+  category: proxy
+detection:
+  selection:
+    c-useragent|contains: 'WindowsPowerShell/'
+  condition: selection
+falsepositives:
+  - Administrative and deployment scripts
+  - Installers that shell out to PowerShell
+level: medium
+tags:
+  - attack.execution
+  - attack.t1059.001
+  - attack.command_and_control
+  - attack.t1105

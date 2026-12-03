@@ -24,3 +24,30 @@ jobs:
 
       - name: Run rules against sample logs
         run: python tools/test_rules.py
+
+  suricata:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Suricata and scapy
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq suricata
+          suricata -V
+          pip install scapy
+
+      - name: Check rule syntax
+        run: |
+          suricata -T -S suricata/netsupport.rules -l /tmp
+          suricata -T -S suricata/regression/v1_report.rules -l /tmp
+
+      - name: Replay fixtures and assert alerts per SID
+        run: python tools/test_suricata.py
+
+      - name: Beaconing hunt logic (connection log vs per-request log)
+        run: python tools/test_beacon_hunt.py

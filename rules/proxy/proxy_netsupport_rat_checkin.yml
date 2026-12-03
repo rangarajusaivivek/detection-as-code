@@ -1,0 +1,28 @@
+title: NetSupport RAT client check-in over HTTP
+id: 3f6f0a52-6b7e-4f1c-9a43-1d0c2b9e1110
+status: experimental
+description: >
+  A NetSupport Manager client posting to a NetSupport Gateway: POST to
+  /fakeurl.htm, or the NetSupport Manager User-Agent. Port-agnostic on purpose:
+  in the 2026-11-10 malware-traffic-analysis.net exercise the C2 was plaintext
+  HTTP on TCP 443, which a "TLS on 443" assumption misses entirely.
+references:
+  - https://malware-traffic-analysis.net/2026/11/10/index.html
+author: Sai Vivek Rangaraju
+date: 2026/12/03
+logsource:
+  category: proxy
+detection:
+  selection_ua:
+    c-useragent|startswith: 'NetSupport Manager'
+  selection_uri:
+    cs-method: 'POST'
+    c-uri|endswith: '/fakeurl.htm'
+  condition: selection_ua or selection_uri
+falsepositives:
+  - Sanctioned NetSupport Manager remote-support deployments (allowlist your own gateways)
+level: high
+tags:
+  - attack.command_and_control
+  - attack.t1219
+  - attack.t1071.001

@@ -4,3 +4,11 @@
 {"_case":"rapid_boundary_30s_not_short_enough","event_type":"session_end","user":"bob@corp.com","hour":10,"timestamp":"2026-01-16T10:00:00","duration_sec":30,"bytes_sent":500,"expect":[]}
 {"_case":"long_session_but_low_outbound","event_type":"session_end","user":"diana@corp.com","hour":8,"timestamp":"2026-01-17T08:00:00","duration_sec":40000,"bytes_sent":1000000,"expect":[]}
 {"_case":"high_outbound_but_short_session","event_type":"session_end","user":"eve@corp.com","hour":14,"timestamp":"2026-01-17T14:00:00","duration_sec":1200,"bytes_sent":800000000,"expect":[]}
+{"_case": "fakeurl_get_not_post", "cs-method": "GET", "c-uri": "/fakeurl.htm", "c-useragent": "Mozilla/5.0 Edge/130", "expect": []}
+{"_case": "fakeurl_html_suffix", "cs-method": "POST", "c-uri": "/fakeurl.html", "c-useragent": "Mozilla/5.0 Edge/130", "expect": []}
+{"_case": "fakeurl_not_at_end", "cs-method": "POST", "c-uri": "/fakeurl.htm/next", "c-useragent": "Mozilla/5.0 Edge/130", "expect": []}
+{"_case": "netsupport_not_ua_prefix", "cs-method": "GET", "c-uri": "/", "c-useragent": "Mozilla/5.0 NetSupport Manager", "expect": []}
+{"_case": "browser_ua", "cs-method": "GET", "c-uri": "/index.html", "c-useragent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Edge/130", "expect": []}
+{"_case": "powershell7_ua_known_gap", "cs-method": "GET", "c-uri": "/", "c-useragent": "Mozilla/5.0 (Windows NT 10.0; Microsoft Windows 10.0.26100; en-US) PowerShell/7.4.6", "expect": []}
+{"_case": "netsupport_client_program_files", "Image": "C:\\Program Files (x86)\\NetSupport\\NetSupport Manager\\client32.exe", "OriginalFileName": "client32.exe", "expect": []}
+{"_case": "other_binary_in_appdata", "Image": "C:\\Users\\edward.winslow\\AppData\\Local\\Temp\\setup.exe", "OriginalFileName": "setup.exe", "expect": []}

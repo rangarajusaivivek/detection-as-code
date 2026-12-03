@@ -1,0 +1,20 @@
+# INC-2026-1110-001 detection pack v2 — exact IOC values are required here for the rules to work.
+# 1000001 unchanged logic; 1000002 fixed (lookalike-domain false positive); 1000003-1000006 new.
+
+# --- High confidence: NetSupport client check-in (IOC-light: URI + UA, any port) ---
+alert http any any -> any any (msg:"MALWARE [NetSupport RAT] HTTP POST to fakeurl.htm with NetSupport Manager UA"; flow:established,to_server; http.method; content:"POST"; http.uri; content:"/fakeurl.htm"; http.user_agent; content:"NetSupport Manager"; classtype:trojan-activity; sid:1000001; rev:2; metadata:incident INC-2026-1110-001, attack_id T1219;)
+
+# --- IOC: C2 domain and any subdomain of it, but NOT lookalikes such as notdasiiiitt.com ---
+alert dns any any -> any any (msg:"MALWARE [NetSupport RAT] DNS lookup for dasiiiitt.com (C2 domain)"; dns.query; dotprefix; content:".dasiiiitt.com"; nocase; endswith; classtype:trojan-activity; sid:1000002; rev:2; metadata:incident INC-2026-1110-001;)
+
+# --- IOC: delivery domain (the report's 'companion rule', now written) ---
+alert dns any any -> any any (msg:"MALWARE [NetSupport RAT] DNS lookup for vericheckusgo.com (delivery domain)"; dns.query; dotprefix; content:".vericheckusgo.com"; nocase; endswith; classtype:trojan-activity; sid:1000003; rev:1; metadata:incident INC-2026-1110-001;)
+
+# --- Behavioural: NetSupport protocol body, survives a changed User-Agent and URI ---
+alert http any any -> any any (msg:"MALWARE [NetSupport RAT] HTTP POST body starts with NetSupport CMD= verb"; flow:established,to_server; http.method; content:"POST"; http.request_body; content:"CMD="; startswith; pcre:"/^CMD=(POLL|ENCD)[\x0d\x0a]/"; classtype:trojan-activity; sid:1000004; rev:1; metadata:incident INC-2026-1110-001, attack_id T1071.001;)
+
+# --- Behavioural: NetSupport Gateway server banner (catches the server side, any client UA) ---
+alert http any any -> any any (msg:"MALWARE [NetSupport RAT] NetSupport Gateway server banner in HTTP response"; flow:established,to_client; http.server; content:"NetSupport Gateway"; classtype:trojan-activity; sid:1000005; rev:1; metadata:incident INC-2026-1110-001;)
+
+# --- Hunting / policy: PowerShell web client fetching over plaintext HTTP (lesson learned #3) ---
+alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"POLICY PowerShell User-Agent on outbound HTTP request"; flow:established,to_server; http.user_agent; content:"WindowsPowerShell/"; classtype:policy-violation; sid:1000006; rev:1; metadata:incident INC-2026-1110-001, attack_id T1059.001;)

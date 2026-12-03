@@ -1,0 +1,30 @@
+title: NetSupport client running from a user-writable folder
+id: 1a9e4c77-0d3b-4f62-8e15-7b2c9d4e1112
+status: experimental
+description: >
+  Sanctioned NetSupport Manager installs live under Program Files; malicious
+  drops are commonly reported under AppData, ProgramData or Temp. A host-side
+  hunt: the NetSupport case it came from had network evidence only, so this rule
+  is tested against sample events, not against that incident.
+author: Sai Vivek Rangaraju
+date: 2026/12/03
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_name:
+    - Image|endswith: '\client32.exe'
+    - OriginalFileName: 'client32.exe'
+  selection_path:
+    Image|contains:
+      - '\AppData\'
+      - '\ProgramData\'
+      - '\Temp\'
+      - '\Users\Public\'
+  condition: selection_name and selection_path
+falsepositives:
+  - Portable NetSupport deployments run by IT from user profiles (confirm with IT)
+level: high
+tags:
+  - attack.command_and_control
+  - attack.t1219
