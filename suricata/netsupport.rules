@@ -11,7 +11,7 @@ alert dns any any -> any any (msg:"MALWARE [NetSupport RAT] DNS lookup for dasii
 alert dns any any -> any any (msg:"MALWARE [NetSupport RAT] DNS lookup for vericheckusgo.com (delivery domain)"; dns.query; dotprefix; content:".vericheckusgo.com"; nocase; endswith; classtype:trojan-activity; sid:1000003; rev:1; metadata:incident INC-2026-1110-001;)
 
 # --- Behavioural: NetSupport protocol body, survives a changed User-Agent and URI ---
-alert http any any -> any any (msg:"MALWARE [NetSupport RAT] HTTP POST body starts with NetSupport CMD= verb"; flow:established,to_server; http.method; content:"POST"; http.request_body; content:"CMD="; startswith; pcre:"/^CMD=(POLL|ENCD)[\x0d\x0a]/"; classtype:trojan-activity; sid:1000004; rev:1; metadata:incident INC-2026-1110-001, attack_id T1071.001;)
+alert http any any -> any any (msg:"MALWARE [NetSupport RAT] HTTP POST body starts with NetSupport CMD= verb"; flow:established,to_server; http.method; content:"POST"; http.request_body; content:"CMD="; startswith; pcre:"/^CMD=(POLL|ENCD)/"; classtype:trojan-activity; sid:1000004; rev:2; metadata:incident INC-2026-1110-001, attack_id T1071.001;)
 
 # --- Behavioural: NetSupport Gateway server banner (catches the server side, any client UA) ---
 alert http any any -> any any (msg:"MALWARE [NetSupport RAT] NetSupport Gateway server banner in HTTP response"; flow:established,to_client; http.server; content:"NetSupport Gateway"; classtype:trojan-activity; sid:1000005; rev:1; metadata:incident INC-2026-1110-001;)

@@ -67,7 +67,7 @@ When I tested the detections I had published in that report, three were wrong:
 | 1000001 | POST `/fakeurl.htm` with NetSupport Manager User-Agent, any port | behaviour + UA |
 | 1000002 | DNS for the C2 domain and its subdomains, not lookalikes | IOC |
 | 1000003 | DNS for the delivery domain | IOC |
-| 1000004 | POST body starting `CMD=POLL` / `CMD=ENCD` | protocol |
+| 1000004 | POST body starting `CMD=POLL` / `CMD=ENCD` (same match that fired 125/125 on the real capture) | protocol |
 | 1000005 | `NetSupport Gateway` server banner | protocol |
 | 1000006 | PowerShell User-Agent on outbound HTTP | policy / hunt |
 
@@ -97,6 +97,23 @@ python tools/test_beacon_hunt.py /path/to/2026-11-10-traffic-analysis-exercise.p
 v1 hunt (connection log): MISSES the beacon (needs >= 20 buckets)
 v2 hunt (per-request log): requests 125, median gap 60.1 s, regularity 0.99 -> DETECTS
 ```
+
+### What has touched real traffic, and what hasn't
+
+The fixtures test logic. Two pieces of real evidence from
+[portproof](https://github.com/rangarajusaivivek/portproof/tree/main/evidence/real_capture),
+where the real capture was processed, test more than that:
+
+| Check | Real data | Result |
+| --- | --- | --- |
+| Beaconing hunt, v1 (connection log) | the C2 is one TCP connection carrying 29,248 B of payload | **misses**: one record, and it fails `up_bytes < 2000` |
+| Beaconing hunt, v2 (per-request log) | the 125 real request times, [`suricata/real_capture/c2_requests.tsv`](suricata/real_capture/c2_requests.tsv) | **detects**: median gap 60.1 s, regularity 0.98, 122 min. Runs in CI |
+| NetSupport body rule (sid 1000004) | portproof's sid 1000012 uses the same match, `/^CMD=(POLL\|ENCD)/`, and fired on **125/125** real C2 requests | rev 2 adopts that exact pcre. rev 1 required a newline after the verb, which was never confirmed |
+| Check-in, banner, DNS, PowerShell rules | portproof's equivalents fired 125, 2, 1 + 1 and 1 times on the real capture | the counts these rules are built to produce |
+
+**Not yet done:** replaying the real pcap through *these* rule files. The table
+above is evidence from equivalent rules and real request data, not that run.
+The command is `python tools/test_suricata.py --real <pcap>`.
 
 One thing testing taught me that I did not expect: Suricata writes the `http`
 EVE record for a request that never gets a reply when the flow ends, not when

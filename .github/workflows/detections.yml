@@ -51,3 +51,6 @@ jobs:
 
       - name: Beaconing hunt logic (connection log vs per-request log)
         run: python tools/test_beacon_hunt.py
+
+      - name: Beaconing hunt on the REAL capture's 125 C2 request times
+        run: python tools/test_beacon_hunt.py --requests suricata/real_capture/c2_requests.tsv

@@ -12,7 +12,8 @@ from collections import defaultdict
 from datetime import datetime
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PCAP = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "suricata", "fixtures", "fixture_01_incident_shape.pcap")
+REQUESTS = sys.argv[2] if len(sys.argv) > 2 and sys.argv[1] == "--requests" else None
+PCAP = sys.argv[1] if len(sys.argv) > 1 and not REQUESTS else os.path.join(ROOT, "suricata", "fixtures", "fixture_01_incident_shape.pcap")
 
 
 def ts(s):
@@ -56,7 +57,23 @@ def v2_http_hunt(events, min_req=20, tol=0.05, min_regular=0.8, min_gap=10):
     return hits
 
 
+def real_requests(path):
+    """Real per-request data (tshark TSV: epoch, frame.len, tcp.len, Content-Length, method, URI)."""
+    rows = [l.rstrip("\n").split("\t") for l in open(path) if l.strip()]
+    print(f"Input: {os.path.basename(path)}  (REAL capture, {len(rows)} C2 POSTs on one TCP connection)")
+    up = sum(int(r[2]) for r in rows)
+    print(f"\nv1 hunt (connection log): the C2 is ONE connection -> one record, {up:,} B payload up")
+    print("  verdict: MISSES (1 bucket where 20 are needed, and fails up_bytes < 2000)")
+    hits = v2_http_hunt([(("host", "c2", "ua"), float(r[0])) for r in rows])
+    print("\nv2 hunt (per-request log):", "\n  " + "\n  ".join(str(v) for v in hits.values()) if hits else "no hits")
+    ok = len(hits) == 1 and next(iter(hits.values()))["requests"] == len(rows)
+    print("\n[ok]   v2 detects the real beacon" if ok else "\n[FAIL] v2 did not detect the real beacon")
+    sys.exit(0 if ok else 1)
+
+
 def main():
+    if REQUESTS:
+        return real_requests(REQUESTS)
     recs = eve(PCAP)
     print(f"Input: {os.path.basename(PCAP)}  (synthetic fixture unless you passed the real capture)")
     flows = [r for r in recs if r["event_type"] == "flow" and r.get("proto") == "TCP"]
