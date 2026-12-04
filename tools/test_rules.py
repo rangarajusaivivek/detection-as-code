@@ -7,11 +7,13 @@ the rules it is expected to trigger, including the boundary cases either side
 of each threshold.
 
 Supports the Sigma subset these rules use: field equality, value lists, the
-|lt, |lte, |gt and |gte modifiers, and event_count correlations with
+|lt, |lte, |gt and |gte modifiers, the case-insensitive string modifiers
+|startswith, |endswith and |contains (a value list means any of them),
+selections written as a list of maps (any map matches), and event_count correlations with
 group-by, a 1d timespan and a single gt/gte/lt/lte/eq/neq count condition. Anything
 outside that subset raises rather than silently passing.
 """
-import json, pathlib, sys
+import json, pathlib, re, sys
 from collections import defaultdict
 from datetime import datetime
 
@@ -37,6 +39,12 @@ def match_field(event, key, expected):
         return actual > expected
     if mod == "gte":
         return actual >= expected
+    if mod in STRING_MODS:
+        if not isinstance(actual, str):
+            return False
+        values = expected if isinstance(expected, list) else [expected]
+        test = STRING_MODS[mod]
+        return any(test(actual.lower(), str(v).lower()) for v in values)
     if mod is not None:
         raise ValueError(f"unsupported Sigma modifier: |{mod}")
     if isinstance(expected, list):
@@ -44,7 +52,18 @@ def match_field(event, key, expected):
     return actual == expected
 
 
+STRING_MODS = {
+    "startswith": lambda a, v: a.startswith(v),
+    "endswith": lambda a, v: a.endswith(v),
+    "contains": lambda a, v: v in a,
+}
+
+
 def match_block(event, block):
+    if isinstance(block, list):  # list of maps: any one map matching is enough
+        if not all(isinstance(b, dict) for b in block):
+            raise ValueError(f"unsupported selection list: {block!r}")
+        return any(match_block(event, b) for b in block)
     return all(match_field(event, k, v) for k, v in block.items())
 
 
@@ -52,11 +71,17 @@ def evaluate(event, detection):
     cond = detection["condition"]
     if "|" in cond:
         raise ValueError("pipe aggregation is deprecated; use a correlation")
+    if re.search(r"\bof\b", cond):
+        raise ValueError(f"'1 of' / 'all of' conditions are not implemented: {cond}")
     names = [t for t in cond.replace("(", " ").replace(")", " ").split()
              if t not in ("and", "or", "not")]
-    expr = cond
     for name in names:
-        expr = expr.replace(name, str(match_block(event, detection[name])))
+        if name not in detection:
+            raise ValueError(f"condition names an unknown selection: {name}")
+    # whole-word substitution, so a selection named 'selection' cannot clobber 'selection_ua'
+    expr = re.sub(r"[A-Za-z_][A-Za-z0-9_]*",
+                  lambda m: m.group(0) if m.group(0) in ("and", "or", "not")
+                  else str(match_block(event, detection[m.group(0)])), cond)
     return eval(expr, {"__builtins__": {}}, {"True": True, "False": False})
 
 

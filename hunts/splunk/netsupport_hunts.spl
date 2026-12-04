@@ -1,0 +1,60 @@
+``` INC-2026-1110-001 — Splunk hunts, v2 (supersedes Section 5 queries 1 and 2 of the report)
+    Field names follow the report (src_ip, dest_ip, uri, user_agent, method). With the Zeek add-on these
+    are CIM aliases of id.orig_h, id.resp_h, uri, user_agent, method; adjust if your aliases differ.
+    Splunk itself was not available for testing: the LOGIC was tested in tests/beacon_logic.py. ```
+
+
+``` ---- Hunt 1 (v2) — NetSupport check-ins. Change from v1: uri match is a wildcard, because some
+    sensors log the absolute-form request target. In the synthetic fixture, Suricata logged
+    url="http://<ip>/fakeurl.htm", which v1's exact uri="/fakeurl.htm" would not equal.
+    The UA branch would still have matched, but each branch should work on its own. ---- ```
+index=network sourcetype="zeek:http"
+    (uri="*/fakeurl.htm" OR user_agent="NetSupport Manager*")
+| stats count, earliest(_time) AS first_seen, latest(_time) AS last_seen,
+        values(dest_ip) AS c2_ips, values(host) AS http_hosts
+        by src_ip, user_agent
+| eval duration_min=round((last_seen-first_seen)/60, 1)
+| sort - count
+
+
+``` ---- Hunt 2 (v2) — fixed-interval beaconing, IOC-free.
+    Why v1 missed this incident: v1 ran on zeek:conn. Zeek writes one conn.log record per connection,
+    when it ends or times out, and the C2 here was ONE TCP connection for 2h02m. v1 therefore saw
+    one record (one 60 s bucket, not >= 20), and that connection's 36,172 B upload also failed
+    v1's "up_bytes < 2000" filter. v1 also pinned dest_port=443, contradicting the report's own
+    lesson that a port is not a protocol.
+    v2 runs on per-request records (zeek:http, where ts = request time) and measures regularity
+    directly: the share of gaps within +-5% of the median gap. ---- ```
+index=network sourcetype="zeek:http"
+| sort 0 src_ip dest_ip user_agent _time
+| streamstats current=f last(_time) AS prev_time by src_ip, dest_ip, user_agent
+| eval gap=_time-prev_time
+| where isnotnull(gap)
+| eventstats median(gap) AS median_gap by src_ip, dest_ip, user_agent
+| eval regular=if(abs(gap-median_gap) <= 0.05*median_gap, 1, 0)
+| stats count AS gaps, sum(regular) AS regular_gaps, first(median_gap) AS median_gap,
+        min(_time) AS first_seen, max(_time) AS last_seen, avg(request_body_len) AS avg_body
+        by src_ip, dest_ip, user_agent
+| eval requests=gaps+1, regularity=round(regular_gaps/gaps, 2),
+       duration_min=round((last_seen-first_seen)/60, 1)
+| where requests >= 20 AND median_gap >= 10 AND regularity >= 0.8
+| lookup beacon_allowlist dest_ip OUTPUT reason AS allowlisted
+| where isnull(allowlisted)
+| sort - regularity, - requests
+``` Tuning: updaters, telemetry and EDR agents also beacon, so maintain the beacon_allowlist lookup.
+    Expected on this incident (logic test): requests=125, median_gap=60.1, regularity=0.99, ~123 min. ```
+
+
+``` ---- Hunt 3 (new) — PowerShell web client on outbound HTTP (report follow-up item 7, now written) ---- ```
+index=network sourcetype="zeek:http" user_agent="*WindowsPowerShell/*"
+| stats count, values(host) AS hosts, values(uri) AS uris, earliest(_time) AS first_seen, latest(_time) AS last_seen
+        by src_ip, dest_ip, user_agent
+| sort - count
+
+
+``` ---- Hunt 4 (new) — any host that resolved the C2 or delivery domain, including subdomains,
+    excluding lookalikes (the same fix as Suricata sid 1000002 rev 2). Exact values are required here. ---- ```
+index=network sourcetype="zeek:dns"
+    (query="dasiiiitt.com" OR query="*.dasiiiitt.com" OR query="vericheckusgo.com" OR query="*.vericheckusgo.com")
+| stats count, values(answers) AS answers, earliest(_time) AS first_seen, latest(_time) AS last_seen by src_ip, query
+| sort first_seen
